@@ -1,0 +1,266 @@
+@page
+@model dynamic
+@{
+    ViewData["Title"] = "RAG Playground";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RAG Playground</title>
+    <style>
+        :root {
+            --bg: #f3efe7;
+            --card: #fffdf8;
+            --ink: #1d1d1b;
+            --muted: #585852;
+            --line: #ded7ca;
+            --brand: #0f766e;
+            --brand-2: #14532d;
+            --danger: #b91c1c;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 0% 0%, #efe7da 0, transparent 35%),
+                radial-gradient(circle at 100% 100%, #e5f2ef 0, transparent 30%),
+                var(--bg);
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        h1 {
+            margin: 8px 0 18px;
+            font-size: clamp(26px, 4vw, 42px);
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+
+        .sub {
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+            animation: rise 420ms ease both;
+        }
+
+        .card:nth-child(2) { animation-delay: 100ms; }
+        .card:nth-child(3) { animation-delay: 200ms; }
+
+        @@keyframes rise {
+            from { transform: translateY(8px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            margin: 10px 0 6px;
+            color: var(--muted);
+        }
+
+        input, textarea {
+            width: 100%;
+            border: 1px solid var(--line);
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+            font: inherit;
+        }
+
+        textarea { min-height: 120px; resize: vertical; }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        button {
+            margin-top: 12px;
+            border: 0;
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+            color: white;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover { filter: brightness(1.06); }
+
+        .mono {
+            margin-top: 10px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #faf8f3;
+            padding: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            max-height: 260px;
+            overflow: auto;
+            white-space: pre-wrap;
+        }
+
+        .ok { color: #166534; }
+        .err { color: var(--danger); }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            margin: 14px 0 22px;
+            flex-wrap: wrap;
+        }
+
+        .ghost {
+            background: transparent;
+            color: var(--ink);
+            border: 1px solid var(--line);
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>RAG Playground</h1>
+    <p class="sub">Upload content, test semantic search, and ask grounded questions from one page.</p>
+
+    <div class="top-actions">
+        <a href="/swagger" target="_blank" rel="noreferrer"><button type="button" class="ghost">Open Swagger</button></a>
+    </div>
+
+    <div class="grid">
+        <section class="card">
+            <h2>1) Upload Document</h2>
+            <label for="docName">Document Name</label>
+            <input id="docName" placeholder="intro.md" />
+
+            <label for="docContent">Document Content</label>
+            <textarea id="docContent" placeholder="Paste text here..."></textarea>
+
+            <button id="uploadBtn" type="button">Upload + Embed</button>
+            <div id="uploadOut" class="mono"></div>
+        </section>
+
+        <section class="card">
+            <h2>2) Semantic Search</h2>
+            <label for="searchQuery">Query</label>
+            <input id="searchQuery" placeholder="What is this document about?" />
+
+            <label for="searchTopK">Top K</label>
+            <input id="searchTopK" type="number" min="1" max="20" value="5" />
+
+            <button id="searchBtn" type="button">Search</button>
+            <div id="searchOut" class="mono"></div>
+        </section>
+
+        <section class="card">
+            <h2>3) Ask RAG</h2>
+            <label for="askQuestion">Question</label>
+            <textarea id="askQuestion" placeholder="Ask based on uploaded docs..."></textarea>
+
+            <label for="askTopK">Top K</label>
+            <input id="askTopK" type="number" min="1" max="20" value="5" />
+
+            <button id="askBtn" type="button">Ask</button>
+            <div id="askOut" class="mono"></div>
+        </section>
+    </div>
+</div>
+
+<script>
+    async function api(path, payload) {
+        const response = await fetch(path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        const text = await response.text();
+        let data = text;
+
+        try { data = JSON.parse(text); } catch { }
+
+        if (!response.ok) {
+            throw new Error(typeof data === "string" ? data : JSON.stringify(data, null, 2));
+        }
+
+        return data;
+    }
+
+    function print(targetId, value, isError) {
+        const el = document.getElementById(targetId);
+        el.className = "mono " + (isError ? "err" : "ok");
+        el.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+    }
+
+    document.getElementById("uploadBtn").addEventListener("click", async () => {
+        const payload = {
+            documentName: document.getElementById("docName").value,
+            content: document.getElementById("docContent").value
+        };
+
+        try {
+            const data = await api("/api/document/upload", payload);
+            print("uploadOut", data, false);
+        } catch (err) {
+            print("uploadOut", err.message, true);
+        }
+    });
+
+    document.getElementById("searchBtn").addEventListener("click", async () => {
+        const payload = {
+            query: document.getElementById("searchQuery").value,
+            topK: Number(document.getElementById("searchTopK").value || 5)
+        };
+
+        try {
+            const data = await api("/api/search", payload);
+            print("searchOut", data, false);
+        } catch (err) {
+            print("searchOut", err.message, true);
+        }
+    });
+
+    document.getElementById("askBtn").addEventListener("click", async () => {
+        const payload = {
+            question: document.getElementById("askQuestion").value,
+            topK: Number(document.getElementById("askTopK").value || 5)
+        };
+
+        try {
+            const data = await api("/api/rag/ask", payload);
+            print("askOut", data, false);
+        } catch (err) {
+            print("askOut", err.message, true);
+        }
+    });
+</script>
+</body>
+</html>
