@@ -140,3 +140,5 @@
 /Users/rishabh/Intelli-Code/Intelli-Code/obj/Debug/net10.0/Intelli-Code.pdb
 /Users/rishabh/Intelli-Code/Intelli-Code/obj/Debug/net10.0/Intelli-Code.genruntimeconfig.cache
 /Users/rishabh/Intelli-Code/Intelli-Code/obj/Debug/net10.0/ref/Intelli-Code.dll
+/Users/rishabh/Intelli-Code/Intelli-Code/obj/Debug/net10.0/Intelli-Code.sourcelink.json
+/Users/rishabh/Intelli-Code/Intelli-Code/bin/Debug/net10.0/Scalar.AspNetCore.dll
