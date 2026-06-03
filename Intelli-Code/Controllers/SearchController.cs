@@ -19,7 +19,23 @@ public class SearchController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<List<SearchResult>>> Search([FromBody] SearchRequest request)
     {
-        var results = await _searchService.SearchAsync(request.Query, request.TopK);
-        return Ok(results);
+        if (string.IsNullOrWhiteSpace(request.Query))
+        {
+            return BadRequest(new { message = "Query is required." });
+        }
+
+        try
+        {
+            var results = await _searchService.SearchAsync(request.Query, request.TopK);
+            return Ok(results);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(503, new
+            {
+                message = "Search failed due to an upstream AI service issue.",
+                detail = ex.Message
+            });
+        }
     }
 }

@@ -19,7 +19,23 @@ public class DocumentController : ControllerBase
     [HttpPost("upload")]
     public async Task<IActionResult> Upload([FromBody] UploadDocumentRequest request)
     {
-        var chunksCreated = await _documentService.UploadDocumentAsync(request);
-        return Ok(new { chunksCreated });
+        if (string.IsNullOrWhiteSpace(request.DocumentName) || string.IsNullOrWhiteSpace(request.Content))
+        {
+            return BadRequest(new { message = "DocumentName and Content are required." });
+        }
+
+        try
+        {
+            var chunksCreated = await _documentService.UploadDocumentAsync(request);
+            return Ok(new { chunksCreated });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(503, new
+            {
+                message = "Upload failed due to an upstream AI service issue.",
+                detail = ex.Message
+            });
+        }
     }
 }

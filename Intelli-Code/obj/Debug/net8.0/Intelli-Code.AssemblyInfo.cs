@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Intelli-Code")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+13b98d2b994879fb0b952f4b9372b5ce114ec336")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+19a862d2400e909492267af7491d67dfe262572e")]
 [assembly: System.Reflection.AssemblyProductAttribute("Intelli-Code")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Intelli-Code")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

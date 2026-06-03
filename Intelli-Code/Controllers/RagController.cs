@@ -19,7 +19,23 @@ public class RagController : ControllerBase
     [HttpPost("ask")]
     public async Task<ActionResult<AskResponse>> Ask([FromBody] AskRequest request)
     {
-        var response = await _ragService.AskAsync(request);
-        return Ok(response);
+        if (string.IsNullOrWhiteSpace(request.Question))
+        {
+            return BadRequest(new { message = "Question is required." });
+        }
+
+        try
+        {
+            var response = await _ragService.AskAsync(request);
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(503, new
+            {
+                message = "RAG answer generation failed due to an upstream AI service issue.",
+                detail = ex.Message
+            });
+        }
     }
 }
